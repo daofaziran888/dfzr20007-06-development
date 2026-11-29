@@ -1,8 +1,45 @@
 import { request } from './client'
 import { moduleMeta } from '@/data/modules'
-import type { ActionResult, EntryRow, OverviewResult, PageResult } from '@/data/types'
+import type {
+  ActionResult,
+  EntryRow,
+  OverviewResult,
+  PageResult,
+  RetestJudgment,
+} from '@/data/types'
 
 export { moduleMeta }
+
+export async function getEntry(key: string, id: number): Promise<EntryRow & { 复测判定?: RetestJudgment }> {
+  const response = await request(`/api/${key}/${id}`)
+  if (!response.ok) throw new Error('详情读取失败')
+  return await response.json()
+}
+
+export async function getCompletionJudgment(restoreId: number): Promise<RetestJudgment> {
+  const response = await request(`/api/retest/eco-restore/${restoreId}/completion`)
+  if (!response.ok) throw new Error('复测判定读取失败')
+  return await response.json()
+}
+
+export async function getCheckJudgment(checkId: number): Promise<RetestJudgment> {
+  const response = await request(`/api/retest/check/${checkId}`)
+  if (!response.ok) throw new Error('复测判定读取失败')
+  return await response.json()
+}
+
+export async function submitSampleCorrection(
+  sampleId: number,
+  values: Record<string, string>,
+  operator = '',
+  reason = '',
+): Promise<ActionResult> {
+  const response = await request(`/api/retest/water-quality/${sampleId}/corrections`, {
+    method: 'POST',
+    body: JSON.stringify({ values, operator, reason }),
+  })
+  return await response.json()
+}
 
 export async function listEntries(
   key: string,

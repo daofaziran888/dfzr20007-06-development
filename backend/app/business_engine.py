@@ -377,6 +377,7 @@ def auto_create_restore_check(
         "生效版本": "v1",
         "备注说明": f"由修复项目{eco_restore_entry.get('id')}发起验收",
         "_source_eco_restore_id": eco_restore_entry.get("id"),
+        "_eco_restore_id": eco_restore_entry.get("id"),
         "_restore_water": eco_restore_entry.get("修复水域", ""),
     }
     rows.append(check)
@@ -414,8 +415,17 @@ def link_restore_check_to_water_quality(
         "生效版本": "v1",
         "备注说明": f"修复验收{restore_check_entry.get('id')}关联的水质复测",
         "_source_restore_check_id": restore_check_entry.get("id"),
+        "_revision": 1,
+        "_original_values": {
+            "采样日期": datetime.now().strftime("%Y-%m-%d"),
+            "pH值": "0", "溶解氧": "0", "氨氮浓度": "0",
+            "所属水域": water_name,
+        },
+        "_corrections": [],
     }
     rows.append(wq)
+    # 验收报告与复测样本双向绑定，保证签发时始终取同一份样本。
+    restore_check_entry["_water_quality_id"] = wq_id
     return wq
 
 

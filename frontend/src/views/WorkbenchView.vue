@@ -51,6 +51,15 @@
           <td>{{ row.status }}</td>
           <td class="row-actions">
             <button
+              v-if="hasRetestPanel"
+              class="link"
+              type="button"
+              :data-testid="`judgment-${row.id}`"
+              @click="openJudgment(row)"
+            >
+              查看复测判定
+            </button>
+            <button
               v-for="action in meta.actions"
               :key="action"
               class="link"
@@ -86,6 +95,15 @@
       </form>
     </div>
 
+    <RetestJudgmentPanel
+      v-if="detailRow"
+      :module-key="meta.key"
+      :id="Number(detailRow.id)"
+      :title="`${meta.entity} ${detailRow.id} · 单项复测判定`"
+      subtitle="植被覆盖率与水质复测分别对照本项目下限；同一水样只采用一个修订。"
+      @close="detailRow = null"
+    />
+
     <footer class="page-foot">
       <span>共 {{ total }} 条{{ meta.name }}记录</span>
       <span v-if="errorMessage" class="error-text">{{ errorMessage }}</span>
@@ -103,10 +121,14 @@ import {
   moduleMeta,
   runAction as applyAction,
 } from '@/api/backend-service'
+import RetestJudgmentPanel from '@/components/RetestJudgmentPanel.vue'
 import type { EntryRow } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
+const RETEST_MODULES = new Set(['restore_check', 'eco_restore'])
+const hasRetestPanel = RETEST_MODULES.has(meta.key)
+const detailRow = ref<EntryRow | null>(null)
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
 const errorMessage = ref('')
@@ -148,6 +170,10 @@ function openCreate() {
   createValues.value = Object.fromEntries(meta.fields.map((field) => [field, '']))
   errorMessage.value = ''
   showCreate.value = true
+}
+
+function openJudgment(row: EntryRow) {
+  detailRow.value = row
 }
 
 async function submitCreate() {

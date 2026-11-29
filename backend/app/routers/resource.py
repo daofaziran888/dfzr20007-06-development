@@ -79,7 +79,10 @@ def get_entry(module: str, entry_id: int) -> dict[str, Any]:
     entry = service.get_entry(entry_id)
     if entry is None:
         raise HTTPException(status_code=404, detail=f"{service.ENTITY} {entry_id} 不存在或已归档")
-    return entry
+    payload = dict(entry)
+    if hasattr(service, "judgment"):
+        payload["复测判定"] = service.judgment(entry)
+    return payload
 
 
 @router.post("/{module}", response_model=ActionResult)
@@ -94,5 +97,12 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
 @router.post("/{module}/{entry_id}/actions", response_model=ActionResult)
 def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResult:
     service = require_service(module)
-    entry, message = service.run_action(entry_id, payload.action.strip())
-    return ActionResult(ok=entry is not None, message=message, entry=entry)
+    entry, message = service.run_action(
+        entry_id, payload.action.strip(), payload.values)
+    judgment = None
+    if hasattr(service, "failure_judgment"):
+        judgment = service.failure_judgment(entry_id) if entry is None else service.judgment(entry)
+    elif hasattr(service, "judgment") and entry is not None:
+        judgment = service.judgment(entry)
+    return ActionResult(
+        ok=entry is not None, message=message, entry=entry, judgment=judgment)

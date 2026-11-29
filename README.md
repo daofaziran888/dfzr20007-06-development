@@ -76,3 +76,19 @@ npm run dev
   `frontend/src/domain/<模块>.ts`，用于承载各模块的业务规则。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 修复复测联合判定
+
+`backend/app/services/retest.py` 承载验收判定，页面通过复测判定面板查看：
+
+- 必测指标为「植被覆盖率」和「溶解氧」，分别对照修复项目自身的
+  `植被覆盖率下限`、`溶解氧下限`（未配置时默认 70% / 5.0mg/L）。
+- 缺任一项时判定为「待补证」，先登记待补原因；判定同时给出生态评分。
+- `POST /api/retest/water-quality/{id}/corrections` 登记实验室更正，生成新的样本
+  修订并保留原样本值；签发时整份报告只采用同一修订，避免一半补正前、一半补正后。
+- 签发成功后冻结签发快照，`GET /api/retest/check/{id}` 回查时区分原样本值、
+  补正值和当时实际使用的值。
+- `GET /api/retest/eco-restore/{id}/completion` 返回修复项目的单项复测判定；
+  `eco_restore` 的「登记完工」动作以此为依据，复测需补做时把待办写回原修复项目。
+- 签发/完工失败时返回具体缺项或未达标指标，并说明实验室回执由检测员接收。
+
